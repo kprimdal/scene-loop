@@ -81,7 +81,7 @@ The tools, all defined once in `lib/tools.mjs`:
 | Narration | `set_narration_audio`, `remove_narration_audio`, `set_narration_words`, `remove_narration_words`, `fit_scenes_to_narration`, `build_soundtrack` |
 | Takes | `list_takes`, `choose_take`, `keep_take`, `add_take` |
 | Clips | `probe_media`, `cut_clip`, `list_clips` |
-| Video | `get_video_files`, `set_video`, `set_theme_css`, `set_design_spec`, `render`, `get_render`, `delete_renders`, `prune_video` |
+| Video | `get_video_files`, `create_upload_link`, `set_video`, `set_theme_css`, `set_design_spec`, `render`, `get_render`, `delete_renders`, `prune_video` |
 | Library | `list_cards`, `get_card`, `list_formats`, `list_sources`, `get_video_cards`, `attach_card`, `detach_card`, `undo_cards`, `use_card_once`, `apply_style`, `remove_style`, `get_scene_motion`, `apply_motion`, `remove_motion`, `apply_transition`, `undo_transition`, `reset_transition`, `instantiate_pattern` |
 | Music | `list_library`, `add_to_library`, `update_library_item`, `remove_from_library`, `use_library_music` |
 
@@ -373,6 +373,32 @@ video size, and fitted to the scene's duration: `hold` keeps 1x and holds the la
 without padding. The result tells the chat which `<video>` tag the scene needs. `list_clips`
 shows every clip, its length and the scenes that reference it, and `list_scenes` reports clips a
 scene references that are missing on disk.
+
+## Files for a video's assets/
+
+Slide images, clips and sounds a scene shows live in the video's `assets/`. Two ways to get many
+of them there without inline base64:
+
+- **From the page:** Upload files, at the top of a video. Drop a zip or several files, pick the
+  folder under `assets/` (default `slides`). A zip is unpacked there.
+- **From an agent with a shell but no file access to the server** (Claude Desktop through
+  mcp-remote, a chat on another machine): it zips the files, calls `create_upload_link`, runs the
+  `curl` or PowerShell command it returns, then checks with `get_video_files` and `folder`. The link
+  is good for one upload to that video and folder, for 15 minutes, and needs no other login. Links
+  are kept in the server's memory (one process); a restart drops them.
+
+Both go to one handler (`lib/uploads.mjs`): `POST /api/assets/upload?project=&video=&folder=slides`
+with the page's login, or `POST /api/upload/<token>` with a link. The body is a zip, or one file
+with `&name=<file>`. Only png, jpg, jpeg, webp, gif, svg, mp4, webm, mov, mp3, wav and m4a are
+written; `..`, absolute paths and symlinks are rejected, `__MACOSX` and dotfiles skipped, and a
+file that exists is kept unless `overwrite=1` (or `overwrite: true` on the link). One top folder in
+the zip is dropped, so a zip of `deck/` fills `assets/slides/` itself. `assets/takes`,
+`assets/narration` and `assets/brand` are scene-loop's own and refused. The answer lists every
+file as written, skipped or rejected, with sizes and reasons. Zips are read without a dependency:
+stored and deflate entries, no zip64 (over 4 GB) and no encryption. Limits:
+`SCENE_LOOP_UPLOAD_MAX_MB` (body, default 1024), `SCENE_LOOP_UPLOAD_MAX_UNZIPPED_MB` (what a zip
+unpacks to, default 2048), `SCENE_LOOP_UPLOAD_MAX_FILES` (default 5000), and
+`SCENE_LOOP_UPLOAD_TMP` for where the body waits (default the system temp folder).
 
 ## Rendering
 

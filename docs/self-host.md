@@ -112,6 +112,7 @@ page shows them.
 | `SCENE_LOOP_URL` or `--url` | The public URL, used in invite links and the OAuth metadata. Without it, scene-loop works it out from `X-Forwarded-Proto`, `X-Forwarded-Host` and `Host`. |
 | `SCENE_LOOP_TRUST_PROXY` | `cloudflare` (the address in `CF-Connecting-IP`, for cloudflared) or `x-forwarded-for` (its last entry, for nginx or Caddy). Only read for requests that come from loopback. |
 | `SCENE_LOOP_TOKEN` | A fixed bearer token for `/mcp` with an owner's reach and no name, for a machine (`--header "Authorization: Bearer …"`). Optional. With `--no-login` and nobody on the list it is the only check: the page stays open, `/mcp` wants the token. That is the setting for a private network such as a tailnet. |
+| `SCENE_LOOP_UPLOAD_MAX_MB` | The largest upload into a video's `assets/` (Upload files, `create_upload_link`), default 1024. A proxy in front has its own cap (nginx `client_max_body_size`). `SCENE_LOOP_UPLOAD_MAX_UNZIPPED_MB` (default 2048) and `SCENE_LOOP_UPLOAD_MAX_FILES` (default 5000) bound what a zip unpacks to; `SCENE_LOOP_UPLOAD_TMP` is where the body waits while it is checked (default the system temp folder). |
 | `SCENE_LOOP_PASSWORD` or `--password` | The older shared login, an owner without a name. It works until the first owner has finished their invite, and then no more. Leave the email empty on the login page. |
 
 Older settings move into the people file once, on the first start without one:
@@ -250,7 +251,7 @@ server {
     listen 443 ssl;
     server_name video.example.com;
     # ssl_certificate ... (certbot)
-    client_max_body_size 50m;
+    client_max_body_size 1g;      # uploads into assets/ (SCENE_LOOP_UPLOAD_MAX_MB)
     location / {
         proxy_pass http://127.0.0.1:4300;
         proxy_set_header Host $host;

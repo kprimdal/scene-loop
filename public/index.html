@@ -26,6 +26,7 @@
       <span class="muted small viewer-only" id="meta"></span>
       <div class="spacer"></div>
       <button class="btn overview-only owner-only" id="newProject" title="Create a project with a starter project.md">+ New project</button>
+      <button class="btn viewer-only owner-only" id="uploadBtn" title="Put slide images, clips or sounds in this video's assets/ folder: a zip or several files">Upload files</button>
       <details class="renders viewer-only owner-only" id="musicMenu">
         <summary class="btn" id="musicBtn" title="The video's music bed, and the beds in the library">Music</summary>
         <div id="musicList" class="menu music-menu"></div>
@@ -274,6 +275,33 @@
         <div class="spacer"></div>
         <button class="btn ghost" id="libCancel">Cancel</button>
         <button class="btn dark" id="libSave">Add</button>
+      </div>
+    </aside>
+    <aside class="drawer lib-form upload-form" id="upDrawer" hidden aria-label="Upload files">
+      <div class="drawer-head">
+        <div>
+          <b>Upload files</b>
+          <div class="muted small">Into this video's assets/ folder. A zip is unpacked there; one top folder in it is dropped. Scenes then use the files as assets/&lt;folder&gt;/&lt;name&gt;.</div>
+        </div>
+        <div class="spacer"></div>
+        <button class="x" id="upClose" title="Close (Esc)">×</button>
+      </div>
+      <form id="upForm" class="lib-fields">
+        <label>Folder under assets/ <input name="folder" value="slides" required /></label>
+        <label class="drop-zone" id="upDrop">
+          <input type="file" name="files" multiple accept=".zip,.png,.jpg,.jpeg,.webp,.gif,.svg,.mp4,.webm,.mov,.mp3,.wav,.m4a" />
+          <span><b>Drop a zip or files here</b>, or click to pick them</span>
+          <span class="muted small">png, jpg, webp, gif, svg, mp4, webm, mov, mp3, wav, m4a</span>
+        </label>
+        <div class="muted small" id="upPicked"></div>
+        <label class="check"><input name="overwrite" type="checkbox" /> Replace files that already exist</label>
+        <div id="upResult" class="upload-result"></div>
+      </form>
+      <div class="drawer-foot">
+        <span class="muted small" id="upState"></span>
+        <div class="spacer"></div>
+        <button class="btn ghost" id="upCancel">Close</button>
+        <button class="btn dark" id="upSave">Upload</button>
       </div>
     </aside>
     <section class="record" id="record" aria-label="Record the narration to camera" hidden></section>
