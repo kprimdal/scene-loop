@@ -9,6 +9,7 @@ import { tick } from "./js/stage.js";
 import "./js/keys.js";
 import "./js/record.js";
 import "./js/live.js";
+import "./js/upload.js";
 import { showLibrary } from "./js/library.js";
 
 await import("./js/tools.js");

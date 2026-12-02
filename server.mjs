@@ -29,6 +29,7 @@ import { createAuth } from "./lib/auth.mjs";
 import { createPeople } from "./lib/people.mjs";
 import { createAdmin } from "./lib/admin.mjs";
 import { entraSettings } from "./lib/entra.mjs";
+import { receiveUpload, uploadLimits, uploadLinks } from "./lib/uploads.mjs";
 
 const appDir = dirname(fileURLToPath(import.meta.url));
 const VERSION = "0.3.0";
@@ -58,6 +59,13 @@ const KEEP_RENDERS = (() => {
 if (flag("--library")) setLibraryDir(flag("--library"));
 if (!existsSync(rootArg) || !statSync(rootArg).isDirectory()) {
   console.error(`${rootArg} is not a directory. Usage: node server.mjs <projectDir|projectsRoot> [--port 4300] [--host 127.0.0.1] [--reviewer Name]`);
+  process.exit(1);
+}
+
+try {
+  uploadLimits(); // a bad SCENE_LOOP_UPLOAD_* setting stops the start, not the first upload
+} catch (e) {
+  console.error(e.message);
   process.exit(1);
 }
 
@@ -229,6 +237,36 @@ const body = (req, max = 65536) =>
     req.on("error", fail);
   });
 
+// After files land in a video's assets/: its disk use is counted again, and when an agent sent
+// them, an open page of that video hears about it (the page shows its own uploads itself).
+function uploaded(dir, out, toast) {
+  registry.forgetDiskUse(dir);
+  const n = out.written.length;
+  if (n && toast) emit("toast", { ...toast, text: `An agent uploaded ${n} file${n === 1 ? "" : "s"} to ${out.folder}.` });
+}
+const sendUploadError = (res, e) => send(res, e.status ?? 400, { error: e.message });
+
+// POST /api/upload/<token>: a one-time link from create_upload_link (lib/uploads.mjs). The
+// token is the credential, so this runs before the login gate; it names one video and folder.
+async function linkUpload(req, res, token) {
+  let link;
+  try {
+    link = uploadLinks.take(token);
+  } catch (e) {
+    req.resume();
+    return sendUploadError(res, e);
+  }
+  try {
+    const dir = registry.dirOfVideo(link.project, link.video);
+    const out = await receiveUpload(req, { videoDir: dir, folder: link.folder, overwrite: link.overwrite, name: new URL(req.url, "http://x").searchParams.get("name") });
+    uploaded(dir, out, { project: link.project, video: link.video });
+    send(res, 200, { project: link.project, video: link.video, ...out, next: `Check with get_video_files (folder: "${link.folder}"). This link is used up; create_upload_link makes a new one.` });
+  } catch (e) {
+    uploadLinks.give(token, link); // nothing was written: the agent may try the same link again
+    if (!res.headersSent) sendUploadError(res, e);
+  }
+}
+
 // The file under root that p names, or null when it would leave root (or is the people file).
 function inside(root, p) {
   const f = normalize(join(root, decodeURIComponent(p)));
@@ -312,6 +350,21 @@ async function handle(req, res, user) {
     res.setHeader('Cache-Control','private, no-store');
     try {return serveReferenceMedia(req,res,registry.references.mediaFile(decodeURIComponent(referenceMedia[1]),decodeURIComponent(referenceMedia[2])));}
     catch {return send(res,404,{error:'not found'});}
+  }
+  // Files for a video's assets/<folder> from the page: a zip or one file as the body (?name=).
+  // Not a form type, so no other site's form can post here (the gate checks the origin too).
+  if (url.pathname === "/api/assets/upload" && req.method === "POST") {
+    if (guest) return send(res, 403, { error: "Your account can watch and comment only." });
+    const type = (req.headers["content-type"] ?? "").split(";")[0].trim().toLowerCase();
+    if (["", "multipart/form-data", "application/x-www-form-urlencoded", "text/plain"].includes(type)) { req.resume(); return send(res, 415, { error: "Send the file itself as the body (application/zip, image/png, ...), not a form." }); }
+    try {
+      const v = await ctx.p();
+      const out = await receiveUpload(req, { videoDir: v.dir, folder: url.searchParams.get("folder") ?? "slides", overwrite: ["1", "true"].includes(url.searchParams.get("overwrite")), name: url.searchParams.get("name") });
+      uploaded(v.dir, out, null);
+      return send(res, 200, { project: v.project, video: v.name, ...out });
+    } catch (e) {
+      return res.headersSent ? undefined : sendUploadError(res, e);
+    }
   }
   const take = url.pathname.match(/^\/api\/takes\/([\w-]+)$/);
   if (take && req.method === "POST") {
@@ -421,6 +474,8 @@ async function handle(req, res, user) {
 
 const server = createServer(async (req, res) => {
   try {
+    const link = req.method === "POST" && req.url.match(/^\/api\/upload\/([\w-]{20,})(\?|$)/);
+    if (link) return await linkUpload(req, res, link[1]);
     if (await auth.gate(req, res)) return;
     await handle(req, res, req.user);
   } catch (e) {

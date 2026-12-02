@@ -644,3 +644,16 @@ a.btn { display: inline-block; color: var(--ink); text-decoration: none; }
 .prune-size { font-variant-numeric: tabular-nums; font-weight: 600; }
 .prune-irrev { margin-left: 8px; padding: 1px 6px; border-radius: 6px; font-size: 11px; font-weight: 600; color: var(--warn); background: #fff1e8; }
 .prune-foot { display: flex; align-items: center; gap: 8px; margin-top: 14px; padding-top: 12px; border-top: 1px solid var(--line); }
+
+/* Upload files (public/js/upload.js) */
+.drop-zone { display: flex; flex-direction: column; align-items: center; justify-content: center; gap: 4px; min-height: 120px; border: 1.5px dashed var(--line); border-radius: 10px; background: var(--paper); cursor: pointer; text-align: center; font-weight: 500 !important; color: var(--ink) !important; }
+.drop-zone input { display: none; }
+.drop-zone.drop, .drop-zone:hover { border-color: var(--accent); background: var(--accent-soft); }
+.upload-result { display: flex; flex-direction: column; gap: 10px; font-size: 13px; }
+.upload-result h4 { margin: 0 0 4px; font-size: 12px; color: var(--muted); }
+.upload-result ul { margin: 0; padding: 0; list-style: none; max-height: 220px; overflow-y: auto; border: 1px solid var(--line); border-radius: 8px; }
+.upload-result li { display: flex; flex-wrap: wrap; gap: 2px 8px; padding: 4px 10px; border-top: 1px solid var(--line); }
+.upload-result li:first-child { border-top: 0; }
+.upload-result li code { flex: 1; min-width: 12em; overflow-wrap: anywhere; }
+.upload-result .why { flex-basis: 100%; color: var(--muted); font-size: 12px; }
+.upload-result .rejected h4 { color: #b42318; }
