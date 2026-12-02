@@ -142,7 +142,7 @@ test("single files by name; folders and names are checked", async (t) => {
   await assert.rejects(receiveUpload(req(PNG), { videoDir: d, folder: "slides", name: "evil.exe", limits: limits(d) }), /not an allowed type/);
   await assert.rejects(receiveUpload(req(PNG), { videoDir: d, folder: "slides", name: "../x.png", limits: limits(d) }), /leaves/);
   await assert.rejects(receiveUpload(req(PNG), { videoDir: d, folder: "slides", limits: limits(d) }), /not a zip/);
-  for (const bad of ["../x", "a/../../b", "takes", "narration/x", "brand", "a b", ".hidden", ""]) assert.throws(() => assetFolder(bad), /folder|scene-loop's own/, bad);
+  for (const bad of ["../x", "a/../../b", "takes", "Takes", "narration/x", "BRAND", "a b", ".hidden", ""]) assert.throws(() => assetFolder(bad), /folder|scene-loop's own/, bad);
   assert.equal(assetFolder("assets/slides/"), "slides");
   assert.equal(assetFolder("/slides"), "slides"); // relative to assets/ either way
   assert.deepEqual(checkName("a\\b.png"), { path: "a/b.png" });
