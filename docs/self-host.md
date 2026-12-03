@@ -198,6 +198,47 @@ With Entra on:
   a random value in a 10-minute cookie, so a sign-in only finishes in the browser that started
   it.
 
+### Behind an MCP gateway
+
+An organisation that runs its own MCP gateway (one connector, one domain to allow, its own sign-in
+and roles) can offer scene-loop's tools through it. The gateway signs the person in, and on each
+call to scene-loop's `/mcp` it sends `Authorization: Bearer <assertion>`: a compact JWS, HS256,
+under a key only the two hold.
+
+| Setting | What it does |
+| --- | --- |
+| `SCENE_LOOP_GATEWAY_KEY` | Turns it on. The shared key: unpadded base64url, 43 characters or more (`openssl rand -base64 32 \| tr '+/' '-_' \| tr -d '='`). The padded form (with `=` at the end) is refused. The HMAC key is the string's own UTF-8 bytes, not its decoded bytes. The server does not start with a shorter or malformed value. Unset, nothing changes. |
+| `SCENE_LOOP_GATEWAY_ISSUER` | Required with the key: the `iss` the gateway puts in its assertions. An assertion from another issuer is refused, so the key alone does not decide which gateway it is. |
+
+The assertion's header is `{"alg":"HS256","typ":"JWT"}`, and its claims are all required:
+
+| Claim | Value |
+| --- | --- |
+| `iss` | The gateway's name. Must equal `SCENE_LOOP_GATEWAY_ISSUER`. |
+| `aud` | scene-loop's own `/mcp` URL, exactly: `<SCENE_LOOP_URL>/mcp`. Set `SCENE_LOOP_URL`, or the check uses the address from the request's Host. |
+| `sub` | The person's Entra object id (oid). |
+| `email` | Their email. |
+| `emails` | Optional: a list of every address the gateway's sign-in gave (the `email` and `preferred_username` claims of the ID token), the same addresses a Microsoft sign-in here considers. A mailbox address and a UPN can differ. Without it, `email` is the only address. |
+| `name` | Their display name. Writes carry the name from the people list, not this one. |
+| `iat`, `exp` | Seconds. `exp - iat` is 120 at most; with 30 s of clock leeway an assertion from the future or past its `exp` is refused. |
+| `ub` | The public base the gateway serves upload links under, for example `https://gateway.example/scene-loop`. |
+
+- The signature is checked first, in constant time, and only then is the header read: `alg` must
+  be exactly `HS256`, so `none` and every other algorithm are refused.
+- The person is found as at a Microsoft sign-in: the one bound to `sub`, or else the one with
+  one of the addresses (`emails`, or `email` without it) who is not bound yet, who is bound to
+  `sub` now. Addresses that match two different people match nobody. Only an owner gets agent
+  access.
+  Anyone else gets 401 with a JSON-RPC error the gateway can show ("… is not on scene-loop's
+  people list as an owner"). A bad signature or bad claims get the usual 401 challenge.
+- It works on `/mcp` only. An assertion on any other path is refused.
+- `create_upload_link` hands out `<ub>/upload/<token>` for a call through the gateway (in the
+  curl and PowerShell commands too), so the person's machine uploads through the gateway's
+  domain. The gateway passes the body on to scene-loop's `/api/upload/<token>` unchanged. Direct
+  calls keep scene-loop's own address.
+- The gateway does not tell scene-loop whether its sign-in was a guest (B2B) account, so the
+  gateway should not send a guest's email.
+
 ## Connect a chat
 
 **Claude Code**, with the fixed token:
