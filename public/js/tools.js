@@ -13,7 +13,7 @@ import { selectScene } from "./filmstrip.js";
 const serverTools = (await api("/api/tools")).map((t) => ({ ...t, execute: (args, via) => api(`/api/tools/${t.name}`, { body: { args, via } }) }));
 const TOOLS = [
   ...serverTools,
-  { name: "show_scene", description: "Show a scene in the preview at a time in seconds (scene time), so the reviewer sees it. With another project or video (or from the overview) the page opens that video first.", inputSchema: { type: "object", properties: { project: { type: "string" }, video: { type: "string" }, scene: { type: "string", description: "Scene id" }, t: { type: "number" } }, required: ["scene"] },
+  { name: "show_scene", description: "Show a scene in the preview at a time in seconds (scene time), so the reviewer sees it. With another project or video (or from the overview) the page opens that video first.", inputSchema: { type: "object", properties: { project: { type: "string" }, video: { type: "string" }, scene: { type: "string", description: "Scene id" }, t: { type: "number" } }, required: ["scene"] }, annotations: { readOnlyHint: true },
     execute: async ({ project, video, scene, t = 0 }) => {
       if (S.overview || (project && project !== S.project) || (video && video !== S.video)) {
         setTimeout(() => go(videoUrl(project ?? S.project, video ?? S.video, { scene })), 50);
@@ -29,7 +29,7 @@ const mc = document.modelContext ?? navigator.modelContext;
 if (mc?.registerTool) {
   for (const t of TOOLS) {
     try {
-      mc.registerTool({ name: t.name, description: t.description, inputSchema: t.inputSchema, execute: async (args) => ({ content: [{ type: "text", text: JSON.stringify(await t.execute(args ?? {}, "webmcp")) }] }) });
+      mc.registerTool({ name: t.name, description: t.description, inputSchema: t.inputSchema, ...(t.annotations ? { annotations: t.annotations } : {}), execute: async (args) => ({ content: [{ type: "text", text: JSON.stringify(await t.execute(args ?? {}, "webmcp")) }] }) });
     } catch (e) {
       console.warn("WebMCP registerTool failed", t.name, e);
     }
