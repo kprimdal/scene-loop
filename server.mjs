@@ -161,6 +161,8 @@ try {
     reviewer: REVIEWER,
     entra,
     redirects: env.SCENE_LOOP_OAUTH_REDIRECTS ? env.SCENE_LOOP_OAUTH_REDIRECTS.split(",").map((u) => u.trim()).filter(Boolean).map((u) => new URL(u).href) : null,
+    gatewayKey: env.SCENE_LOOP_GATEWAY_KEY,
+    gatewayIssuer: env.SCENE_LOOP_GATEWAY_ISSUER,
   });
 } catch (e) {
   console.error(e.message);
@@ -497,6 +499,7 @@ server.listen(PORT, HOST, async () => {
   if (entra && (env.SCENE_LOOP_PASSWORD || flag("--password"))) console.warn("SCENE_LOOP_PASSWORD is ignored: with Entra on, people sign in with Microsoft.");
   if (args.includes("--no-login") && people.loginsOn()) console.warn("--no-login is ignored: there are people on the list, so everyone logs in.");
   if (!entra && (env.SCENE_LOOP_PASSWORD || flag("--password")) && people.hasActiveOwner()) console.warn("SCENE_LOOP_PASSWORD no longer logs anyone in: an owner has an account. Take it out.");
+  if (env.SCENE_LOOP_GATEWAY_KEY) console.log(`MCP gateway on: /mcp takes the gateway's signed assertion for owners on the list${PUBLIC_URL ? "" : " (its aud is checked against the address from the request's Host: set SCENE_LOOP_URL)"}.`);
   if (auth.enabled() && auth.generated) console.log("No SCENE_LOOP_SECRET set and no people file: sessions and tokens end when the server restarts.");
   for (const [n, v] of videos) registry.get(n, v).catch((e) => console.error(`${n}/${v}: ${e.message}`)); // opens and warms posters in the background
   registry.list().catch((e) => console.error(`Disk use: ${e.message}`)); // the first count, so the first page load does not wait for it
