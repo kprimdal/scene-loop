@@ -74,7 +74,7 @@ The tools, all defined once in `lib/tools.mjs`:
 
 | | |
 | --- | --- |
-| Projects | `list_projects`, `create_project`, `create_video`, `get_project_instructions`, `set_project_instructions`, `get_brand`, `set_brand`, `add_brand_file`, `remove_brand_file` |
+| Projects | `list_projects`, `create_project`, `create_video`, `duplicate_video`, `get_project_instructions`, `set_project_instructions`, `get_brand`, `set_brand`, `add_brand_file`, `remove_brand_file` |
 | Start here | `get_rules`: the project instructions, the brand kit, the video's agent rules, design spec, theme and the scene contract, with the script status first |
 | Scenes | `list_scenes`, `create_scene`, `update_scene`, `reorder_scenes`, `remove_scene`, `get_scene_html`, `write_scene_html`, `set_scene_text`, `get_stills`, `inspect_scene`, `show_scene`, `restore_version` |
 | Review | `get_pending_comments`, `add_comment` |
@@ -126,7 +126,10 @@ open http://localhost:4300
 
 `~/videos` is a projects root: one folder per project, created with `create_project` from the
 chat or the New project button, and inside it one folder per video (`create_video`, or + New
-video on the project's page). Each video keeps its own versions, comments and renders. `/` shows a
+video on the project's page). Each video keeps its own versions, comments and renders.
+`duplicate_video`, or ⧉ on a video's row, copies a video under a new name in the same project:
+scenes, storyboard, theme, assets (takes and camera clips too), cards, references and every
+version with its stills. Comments, chat logs and renders stay with the original. `/` shows a
 card per project, `?project=x` lists that project's videos, and `?project=x&video=y` opens one.
 With only one project, `/` goes straight to its page, or to its video if it has just one.
 
