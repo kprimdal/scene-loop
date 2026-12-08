@@ -87,6 +87,20 @@ async function deleteVideo(e, project, v) {
   }
 }
 
+async function duplicateVideo(e, project, v) {
+  e.preventDefault();
+  e.stopPropagation();
+  const name = prompt(`Folder name for a copy of "${v.title}" (letters, digits, - _ .):\n\nThe copy gets the scenes, assets and versions; comments and renders stay with the original.`, `${v.name}-copy`);
+  if (!name) return;
+  toast(`Copying ${v.name}…`);
+  try {
+    await api("/api/tools/duplicate_video", { body: { args: { project, from: v.name, name }, via: "page-js" } });
+    go(videoUrl(project, name));
+  } catch (err) {
+    toast(err.message);
+  }
+}
+
 // ---------- overview: the front page and a project's page ----------
 const plural = (n, word) => `${n} ${word}${n === 1 ? "" : "s"}`;
 const tagList = (p) => (p.tags.length ? h("div", { class: "tags" }, p.tags.map((t) => h("span", { class: "tag" }, t))) : null);
@@ -158,7 +172,11 @@ function renderProject(p) {
             v.poster ? h("img", { src: v.poster, alt: "", loading: "lazy" }) : h("div", { class: "noimg" }),
             h("div", { style: "min-width:0" }, h("b", {}, v.title), h("div", { class: "muted small" }, v.name)),
             h("div", { class: "facts" }, h("div", {}, h("b", {}, dur), ` · ${plural(v.scenes, "scene")}`), h("div", {}, v.latestRender ? `rendered ${new Date(v.latestRender.at).toLocaleDateString()}` : "not rendered"), h("div", { title: diskTitle(v.disk) }, bytes(v.disk.total))),
-            p.layout === "project" ? h("button", { class: "vdel owner-only", title: "Delete video", "aria-label": `Delete ${v.title}`, onclick: (e) => deleteVideo(e, p.name, v) }, "×") : null,
+            p.layout === "project"
+              ? h("div", { class: "vacts owner-only" },
+                  h("button", { class: "vdel vdup", title: "Duplicate video", "aria-label": `Duplicate ${v.title}`, onclick: (e) => duplicateVideo(e, p.name, v) }, "⧉"),
+                  h("button", { class: "vdel", title: "Delete video", "aria-label": `Delete ${v.title}`, onclick: (e) => deleteVideo(e, p.name, v) }, "×"))
+              : null,
           );
         })
       : [h("div", { class: "novideos" }, p.layout === "project" ? "No videos yet. Click New video, or ask the chat to create_video." : "No videos yet.")]),
