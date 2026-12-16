@@ -154,3 +154,26 @@ test("prune video: refused while a render runs, and a render is refused while it
     rmSync(dir, { recursive: true, force: true });
   }
 });
+
+test("prune video: keepVersions keeps the newest n versions' stills and pins", async () => {
+  const { dir, video, id, stills } = await fixture();
+  try {
+    const v2Blob = join(dir, ".state", "media", pin(dir, id, 2).files[`assets/cam/${id}.mp4`]);
+    const dry = await video.pruneVideo({ renders: false, takes: false, keepVersions: 2, dryRun: true });
+    assert.equal(dry.keptVersions, 2);
+    assert.equal(dry.byBucket.stills, 700, "only v1's stills");
+    const r = await video.pruneVideo({ renders: false, takes: false, keepVersions: 2 });
+    assert.deepEqual(r.byBucket, dry.byBucket, "the dry run counted what the real run deletes");
+    assert.deepEqual(readdirSync(stills).sort(), ["v2", "v3"]);
+    assert.deepEqual(readdirSync(join(dir, ".state", "media", id)).sort(), ["v2.json", "v3.json"]);
+    assert.ok(existsSync(v2Blob), "a blob a kept pin names stays");
+
+    // More than the scene has keeps them all; nonsense means 1.
+    assert.equal((await video.pruneVideo({ renders: false, takes: false, keepVersions: 9 })).byBucket.stills, 0);
+    const one = await video.pruneVideo({ renders: false, takes: false, keepVersions: "x" });
+    assert.equal(one.keptVersions, 1);
+    assert.deepEqual(readdirSync(stills), ["v3"]);
+  } finally {
+    rmSync(dir, { recursive: true, force: true });
+  }
+});
