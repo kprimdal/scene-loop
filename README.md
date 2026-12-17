@@ -440,6 +440,7 @@ tick:
 - renders: every render but the newest the server keeps (at least one), and unfinished files;
 - takes: every recorded take no scene uses. Irreversible: these are the raw recordings;
 - stills: the stills of every version but each scene's latest (comment stills stay);
+  `keepVersions: n` keeps the newest n versions per scene instead, here and for media;
 - media: the camera clip and voice kept with every version but each scene's latest, and every
   stored copy no remaining version uses. Irreversible: an older version then plays the current
   camera clip and voice;
